@@ -14,9 +14,6 @@ import com.jcaa.usersmanagement.infrastructure.adapter.persistence.dto.UserPersi
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.exception.PersistenceException;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.mapper.UserPersistenceMapper;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Repository;
-
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -25,8 +22,6 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
-@Slf4j
-@Repository
 @RequiredArgsConstructor
 public class UserRepositoryMySQL
     implements SaveUserPort,
