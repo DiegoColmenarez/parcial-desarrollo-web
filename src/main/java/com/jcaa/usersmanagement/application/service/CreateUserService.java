@@ -21,7 +21,6 @@ public class CreateUserService implements CreateUserUseCase {
 
   private final SaveUserPort saveUserPort;
   private final GetUserByEmailPort getUserByEmailPort;
-  private final EmailNotificationService emailNotificationService;
   private final Validator validator;
 
   @Override
@@ -32,11 +31,8 @@ public class CreateUserService implements CreateUserUseCase {
     ensureEmailIsNotTaken(email);
 
     final UserModel userToSave = UserApplicationMapper.fromCreateCommandToModel(command);
-    final UserModel savedUser = saveUserPort.save(userToSave);
 
-    emailNotificationService.notifyUserCreated(savedUser, command.password());
-
-    return savedUser;
+      return saveUserPort.save(userToSave);
   }
 
   private void validateCommand(final CreateUserCommand command) {
