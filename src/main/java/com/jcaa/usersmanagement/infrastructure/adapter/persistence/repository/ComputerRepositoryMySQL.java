@@ -18,9 +18,7 @@ import java.util.List;
 import java.util.Optional;
 import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Repository;
 
-@Repository
 @RequiredArgsConstructor
 public class ComputerRepositoryMySQL
         implements SaveComputerPort,

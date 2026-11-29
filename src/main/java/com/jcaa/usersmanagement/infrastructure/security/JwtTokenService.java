@@ -10,10 +10,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
 import javax.crypto.SecretKey;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
-@Component
 public class JwtTokenService {
 
   private static final String ROLE_CLAIM = "role";
@@ -22,7 +19,6 @@ public class JwtTokenService {
   private final long expirationSeconds;
   private final Clock clock;
 
-  @Autowired
   public JwtTokenService(final JwtProperties properties) {
     this(properties, Clock.systemUTC());
   }
