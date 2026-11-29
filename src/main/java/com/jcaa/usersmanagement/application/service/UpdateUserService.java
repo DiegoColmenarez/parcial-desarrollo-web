@@ -23,7 +23,6 @@ public class UpdateUserService implements UpdateUserUseCase {
   private final UpdateUserPort updateUserPort;
   private final GetUserByIdPort getUserByIdPort;
   private final GetUserByEmailPort getUserByEmailPort;
-  private final EmailNotificationService emailNotificationService;
   private final Validator validator;
 
   @Override
@@ -38,11 +37,8 @@ public class UpdateUserService implements UpdateUserUseCase {
 
     final UserModel userToUpdate =
         UserApplicationMapper.fromUpdateCommandToModel(command, current.getPassword());
-    final UserModel updatedUser = updateUserPort.update(userToUpdate);
 
-    emailNotificationService.notifyUserUpdated(updatedUser);
-
-    return updatedUser;
+      return updateUserPort.update(userToUpdate);
   }
 
   private void validateCommand(final UpdateUserCommand command) {
