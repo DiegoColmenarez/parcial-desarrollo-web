@@ -25,12 +25,9 @@ import com.jcaa.usersmanagement.domain.valueobject.UserEmail;
 import com.jcaa.usersmanagement.domain.valueobject.UserId;
 import com.jcaa.usersmanagement.domain.valueobject.UserName;
 import com.jcaa.usersmanagement.domain.valueobject.UserPassword;
-import com.jcaa.usersmanagement.infrastructure.security.JwtAuthenticationFilter;
 import com.jcaa.usersmanagement.infrastructure.security.JwtPrincipal;
 import com.jcaa.usersmanagement.infrastructure.security.JwtTokenService;
-import com.jcaa.usersmanagement.infrastructure.security.RestAccessDeniedHandler;
-import com.jcaa.usersmanagement.infrastructure.security.RestAuthenticationEntryPoint;
-import com.jcaa.usersmanagement.infrastructure.security.SecurityConfig;
+
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
