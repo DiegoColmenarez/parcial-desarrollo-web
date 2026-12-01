@@ -7,10 +7,10 @@ RUN mvn --batch-mode --no-transfer-progress clean package -DskipTests
 
 FROM eclipse-temurin:17-jre
 
-RUN groupadd --system spring && useradd --system --gid spring spring
+RUN groupadd --system app && useradd --system --gid app app
 WORKDIR /app
-COPY --from=build --chown=spring:spring /workspace/target/users-management-*.jar app.jar
-USER spring:spring
+COPY --from=build --chown=app:app /workspace/target/app.jar app.jar
+USER app:app
 
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
