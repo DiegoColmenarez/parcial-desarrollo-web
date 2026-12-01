@@ -1,7 +1,3 @@
--- =============================================
--- Esquema de la base seleccionada mediante DB_NAME.
--- Gestión de Usuarios - Arquitectura Hexagonal
--- =============================================
 
 CREATE TABLE IF NOT EXISTS users (
     id          VARCHAR(36)  NOT NULL PRIMARY KEY,
@@ -19,7 +15,7 @@ VALUES (
     '00000000-0000-0000-0000-000000000001',
     'admin',
     'admin@admin.com',
-    '$2a$12$FZcilm60RgVJJn.XavlszO58Ij8B4r9DO5IBjK2WzLuO7XJdhDnSy',
+    '$2a$12$G9A9TCEoGkHBVnbtWLL99.lGMnkvuK8pOKMG0m0XxR2O53mJ6UdCm',
     'ADMIN',
     'ACTIVE'
 );
