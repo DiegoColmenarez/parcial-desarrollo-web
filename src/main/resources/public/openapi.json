@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Users Management API",
+    "title": "Parcial Web API",
     "version": "3.0.0",
     "description": "API REST de gestion de usuarios y computadores (Javalin, arquitectura hexagonal, MySQL).\n\n**Como autenticarse:** 1) llame a `POST /api/auth/login` con email y contrasena; 2) copie el valor de `accessToken`; 3) pulse el boton **Authorize** y pegue solo el token (sin la palabra Bearer); 4) o, desde otro cliente, envie el header `Authorization: Bearer <token>`.\n\n**Permisos:** ADMIN puede todo. REVIEWER solo puede consultar (GET). MEMBER no puede consultar usuarios ni computadores. El registro `POST /api/users` es publico pero el rol solo se respeta si quien llama es ADMIN; en caso contrario se crea como MEMBER en estado PENDING y un ADMIN debe activarlo."
   },
