@@ -1,0 +1,190 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Users Management API",
+    "version": "3.0.0",
+    "description": "API REST de gestion de usuarios y computadores (Javalin, arquitectura hexagonal, MySQL).\n\n**Como autenticarse:** 1) llame a `POST /api/auth/login` con email y contrasena; 2) copie el valor de `accessToken`; 3) pulse el boton **Authorize** y pegue solo el token (sin la palabra Bearer); 4) o, desde otro cliente, envie el header `Authorization: Bearer <token>`.\n\n**Permisos:** ADMIN puede todo. REVIEWER solo puede consultar (GET). MEMBER no puede consultar usuarios ni computadores. El registro `POST /api/users` es publico pero el rol solo se respeta si quien llama es ADMIN; en caso contrario se crea como MEMBER en estado PENDING y un ADMIN debe activarlo."
+  },
+  "servers": [{"url": "/", "description": "Servidor actual"}],
+  "tags": [{"name": "Health"}, {"name": "Auth"}, {"name": "Users"}, {"name": "Computers"}],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT", "description": "JWT obtenido en POST /api/auth/login. Pegue solo el token."}
+    },
+    "parameters": {
+      "UserId": {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}, "description": "Id del usuario."},
+      "ComputerId": {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}, "description": "UUID del computador."}
+    },
+    "responses": {
+      "BadRequest": {"description": "Datos invalidos o regla del dominio incumplida.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiError"}}}},
+      "Unauthorized": {"description": "Sin token, token invalido o vencido, o credenciales incorrectas.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiError"}}}},
+      "Forbidden": {"description": "El rol del usuario no tiene permiso para esta operacion.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiError"}}}},
+      "NotFound": {"description": "El recurso no existe.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiError"}}}},
+      "Conflict": {"description": "El correo ya esta registrado.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiError"}}}},
+      "ServerError": {"description": "Error interno del servidor.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiError"}}}}
+    },
+    "schemas": {
+      "ApiError": {
+        "type": "object",
+        "properties": {"status": {"type": "integer", "example": 400}, "message": {"type": "string", "example": "Computer price is invalid, must be greater than 0"}}
+      },
+      "Health": {
+        "type": "object",
+        "properties": {"status": {"type": "string", "example": "UP"}, "name": {"type": "string", "example": "users-management"}, "version": {"type": "string", "example": "3.0.0"}}
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {"email": {"type": "string", "format": "email", "example": "usuario@example.com"}, "password": {"type": "string", "minLength": 8, "example": "Secreta123!"}}
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {"accessToken": {"type": "string", "description": "JWT firmado con el id y el rol del usuario."}, "tokenType": {"type": "string", "example": "Bearer"}, "expiresIn": {"type": "integer", "format": "int64", "description": "Segundos de vigencia.", "example": 3600}}
+      },
+      "CreateUserRequest": {
+        "type": "object",
+        "required": ["id", "name", "email", "password", "role"],
+        "properties": {"id": {"type": "string", "description": "Identificador unico elegido por el cliente.", "example": "6f1c2c1e-8f43-4b8e-9d6a-1d6c1a9a0001"}, "name": {"type": "string", "minLength": 3, "example": "Ada Lovelace"}, "email": {"type": "string", "format": "email", "example": "ada@example.com"}, "password": {"type": "string", "minLength": 8, "example": "Secreta123!"}, "role": {"type": "string", "enum": ["ADMIN", "MEMBER", "REVIEWER"], "description": "Solo se respeta si quien llama es ADMIN; si no, se crea MEMBER."}}
+      },
+      "UpdateUserRequest": {
+        "type": "object",
+        "required": ["name", "email", "role", "status"],
+        "properties": {"name": {"type": "string", "minLength": 3, "example": "Ada Lovelace"}, "email": {"type": "string", "format": "email", "example": "ada@example.com"}, "password": {"type": "string", "minLength": 8, "description": "Opcional. Si se omite o va vacia, se conserva la actual."}, "role": {"type": "string", "enum": ["ADMIN", "MEMBER", "REVIEWER"]}, "status": {"type": "string", "enum": ["ACTIVE", "INACTIVE", "PENDING", "BLOCKED"]}}
+      },
+      "UserResponse": {
+        "type": "object",
+        "description": "Nunca incluye la contrasena.",
+        "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "email": {"type": "string"}, "role": {"type": "string", "enum": ["ADMIN", "MEMBER", "REVIEWER"]}, "status": {"type": "string", "enum": ["ACTIVE", "INACTIVE", "PENDING", "BLOCKED"]}}
+      },
+      "ComputerRequest": {
+        "type": "object",
+        "required": ["category", "brand", "cpuBrand", "cpuSpeed", "ramTechnology", "ramCapacity", "diskTechnology", "diskCapacity", "monitorBrand", "monitorInches", "usbPorts", "hdmiPorts", "price"],
+        "properties": {
+          "category": {"type": "string", "enum": ["GAMING", "OFFICE", "WORKSTATION", "ULTRABOOK", "ALL_IN_ONE"]},
+          "brand": {"type": "string", "minLength": 2, "maxLength": 50, "description": "Letras, numeros, espacios, guiones y guion bajo. Se guarda en mayusculas.", "example": "Lenovo"},
+          "cpuBrand": {"type": "string", "example": "Intel"},
+          "cpuSpeed": {"type": "string", "description": "Entre 0.1 y 10 GHz. Formatos: 3.5GHz, 3500MHz o solo el numero (se asume GHz).", "example": "3.5GHz"},
+          "ramTechnology": {"type": "string", "enum": ["DDR3", "DDR4", "DDR5", "DRAM"]},
+          "ramCapacity": {"type": "string", "description": "Numero seguido de GB o MB.", "example": "16GB"},
+          "diskTechnology": {"type": "string", "enum": ["HDD", "SSD", "NVME"]},
+          "diskCapacity": {"type": "string", "description": "Numero seguido de MB, GB o TB.", "example": "1TB"},
+          "monitorBrand": {"type": "string", "example": "Dell"},
+          "monitorInches": {"type": "number", "description": "Mayor que 0 y maximo 80.", "example": 27},
+          "usbPorts": {"type": "integer", "minimum": 0, "example": 4},
+          "hdmiPorts": {"type": "integer", "minimum": 0, "description": "usbPorts + hdmiPorts no puede superar 20.", "example": 1},
+          "price": {"type": "number", "description": "Mayor que 0, maximo 1000000 y maximo 2 decimales.", "example": 1299.99}
+        }
+      },
+      "ComputerResponse": {
+        "allOf": [{"type": "object", "properties": {"id": {"type": "string", "format": "uuid"}}}, {"$ref": "#/components/schemas/ComputerRequest"}]
+      },
+      "ComputerId": {"type": "object", "properties": {"id": {"type": "string", "format": "uuid"}}}
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Estado del servicio",
+        "description": "Publico. No verifica la base de datos.",
+        "responses": {"200": {"description": "Servicio activo.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Health"}}}}}
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Iniciar sesion y obtener un JWT",
+        "description": "Publico. Solo inician sesion usuarios en estado ACTIVE.",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LoginRequest"}}}},
+        "responses": {"200": {"description": "Credenciales validas.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LoginResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "500": {"$ref": "#/components/responses/ServerError"}}
+      }
+    },
+    "/api/users": {
+      "post": {
+        "tags": ["Users"],
+        "summary": "Registrar usuario",
+        "description": "Publico. Sin token de ADMIN el usuario se crea con rol MEMBER y estado PENDING.",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateUserRequest"}}}},
+        "responses": {"201": {"description": "Usuario creado.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UserResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "409": {"$ref": "#/components/responses/Conflict"}, "500": {"$ref": "#/components/responses/ServerError"}}
+      },
+      "get": {
+        "tags": ["Users"],
+        "summary": "Listar usuarios",
+        "description": "Roles: ADMIN, REVIEWER.",
+        "security": [{"bearerAuth": []}],
+        "responses": {"200": {"description": "Lista de usuarios.", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/UserResponse"}}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "500": {"$ref": "#/components/responses/ServerError"}}
+      }
+    },
+    "/api/users/{id}": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "Consultar usuario por id",
+        "description": "Roles: ADMIN, REVIEWER.",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/UserId"}],
+        "responses": {"200": {"description": "Usuario encontrado.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UserResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/ServerError"}}
+      },
+      "put": {
+        "tags": ["Users"],
+        "summary": "Actualizar usuario",
+        "description": "Rol: ADMIN. Tambien sirve para activar usuarios (status ACTIVE).",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/UserId"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateUserRequest"}}}},
+        "responses": {"200": {"description": "Usuario actualizado.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UserResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "500": {"$ref": "#/components/responses/ServerError"}}
+      },
+      "delete": {
+        "tags": ["Users"],
+        "summary": "Eliminar usuario",
+        "description": "Rol: ADMIN.",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/UserId"}],
+        "responses": {"204": {"description": "Usuario eliminado."}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/ServerError"}}
+      }
+    },
+    "/api/computers": {
+      "post": {
+        "tags": ["Computers"],
+        "summary": "Crear computador",
+        "description": "Rol: ADMIN.",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ComputerRequest"}, "example": {"category": "GAMING", "brand": "Lenovo", "cpuBrand": "Intel", "cpuSpeed": "3.5GHz", "ramTechnology": "DDR5", "ramCapacity": "16GB", "diskTechnology": "SSD", "diskCapacity": "1TB", "monitorBrand": "Dell", "monitorInches": 27, "usbPorts": 4, "hdmiPorts": 1, "price": 1299.99}}}},
+        "responses": {"201": {"description": "Computador creado.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ComputerId"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "500": {"$ref": "#/components/responses/ServerError"}}
+      },
+      "get": {
+        "tags": ["Computers"],
+        "summary": "Listar computadores",
+        "description": "Roles: ADMIN, REVIEWER.",
+        "security": [{"bearerAuth": []}],
+        "responses": {"200": {"description": "Lista de computadores.", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/ComputerResponse"}}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "500": {"$ref": "#/components/responses/ServerError"}}
+      }
+    },
+    "/api/computers/{id}": {
+      "get": {
+        "tags": ["Computers"],
+        "summary": "Consultar computador por id",
+        "description": "Roles: ADMIN, REVIEWER.",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/ComputerId"}],
+        "responses": {"200": {"description": "Computador encontrado.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ComputerResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/ServerError"}}
+      },
+      "put": {
+        "tags": ["Computers"],
+        "summary": "Actualizar computador",
+        "description": "Rol: ADMIN. Reemplaza todos los campos.",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/ComputerId"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ComputerRequest"}, "example": {"category": "GAMING", "brand": "Lenovo", "cpuBrand": "Intel", "cpuSpeed": "3.5GHz", "ramTechnology": "DDR5", "ramCapacity": "16GB", "diskTechnology": "SSD", "diskCapacity": "1TB", "monitorBrand": "Dell", "monitorInches": 27, "usbPorts": 4, "hdmiPorts": 1, "price": 1299.99}}}},
+        "responses": {"204": {"description": "Computador actualizado."}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/ServerError"}}
+      },
+      "delete": {
+        "tags": ["Computers"],
+        "summary": "Eliminar computador",
+        "description": "Rol: ADMIN.",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"$ref": "#/components/parameters/ComputerId"}],
+        "responses": {"204": {"description": "Computador eliminado."}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/ServerError"}}
+      }
+    }
+  }
+}
