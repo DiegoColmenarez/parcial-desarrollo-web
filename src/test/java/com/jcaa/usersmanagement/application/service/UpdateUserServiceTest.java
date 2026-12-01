@@ -41,7 +41,6 @@ class UpdateUserServiceTest {
   @Mock private UpdateUserPort updateUserPort;
   @Mock private GetUserByIdPort getUserByIdPort;
   @Mock private GetUserByEmailPort getUserByEmailPort;
-  @Mock private EmailNotificationService emailNotificationService;
 
   private UpdateUserService service;
 
@@ -55,32 +54,31 @@ class UpdateUserServiceTest {
   void setUp() {
     try (final ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory()) {
       service =
-          new UpdateUserService(
-              updateUserPort,
-              getUserByIdPort,
-              getUserByEmailPort,
-              emailNotificationService,
-              validatorFactory.getValidator());
+              new UpdateUserService(
+                      updateUserPort,
+                      getUserByIdPort,
+                      getUserByEmailPort,
+                      validatorFactory.getValidator());
     }
 
     existingUser =
-        new UserModel(
-            new UserId(ID),
-            new UserName("John Arrieta"),
-            new UserEmail(EMAIL),
-            UserPassword.fromHash(HASH),
-            UserRole.MEMBER,
-            UserStatus.ACTIVE);
+            new UserModel(
+                    new UserId(ID),
+                    new UserName("John Arrieta"),
+                    new UserEmail(EMAIL),
+                    UserPassword.fromHash(HASH),
+                    UserRole.MEMBER,
+                    UserStatus.ACTIVE);
   }
 
   // ── flujo feliz
 
   @Test
-  @DisplayName("execute() actualiza el usuario y envía notificación cuando los datos son válidos")
-  void shouldUpdateUserAndNotifyWhenDataIsValid() {
+  @DisplayName("execute() actualiza el usuario cuando los datos son válidos")
+  void shouldUpdateUserWhenDataIsValid() {
     // Arrange
     final UpdateUserCommand command =
-        new UpdateUserCommand(ID, "John Updated", EMAIL, null, "ADMIN", "ACTIVE");
+            new UpdateUserCommand(ID, "John Updated", EMAIL, null, "ADMIN", "ACTIVE");
 
     when(getUserByIdPort.getById(any())).thenReturn(Optional.of(existingUser));
     when(getUserByEmailPort.getByEmail(any())).thenReturn(Optional.of(existingUser));
@@ -92,7 +90,6 @@ class UpdateUserServiceTest {
     // Assert
     assertNotNull(result);
     verify(updateUserPort).update(any(UserModel.class));
-    verify(emailNotificationService).notifyUserUpdated(existingUser);
   }
 
   // ── usuario no encontrado
@@ -102,7 +99,7 @@ class UpdateUserServiceTest {
   void shouldThrowWhenUserNotFound() {
     // Arrange
     final UpdateUserCommand command =
-        new UpdateUserCommand("no-existe", "Name", "a@b.com", null, "MEMBER", "ACTIVE");
+            new UpdateUserCommand("no-existe", "Name", "a@b.com", null, "MEMBER", "ACTIVE");
 
     when(getUserByIdPort.getById(any())).thenReturn(Optional.empty());
 
@@ -115,20 +112,20 @@ class UpdateUserServiceTest {
 
   @Test
   @DisplayName(
-      "execute() lanza UserAlreadyExistsException cuando el email pertenece a otro usuario")
+          "execute() lanza UserAlreadyExistsException cuando el email pertenece a otro usuario")
   void shouldThrowWhenEmailBelongsToAnotherUser() {
     // Arrange
     final UpdateUserCommand command =
-        new UpdateUserCommand(ID, "John", "other@example.com", null, "MEMBER", "ACTIVE");
+            new UpdateUserCommand(ID, "John", "other@example.com", null, "MEMBER", "ACTIVE");
 
     final UserModel otherUser =
-        new UserModel(
-            new UserId("u-999"),
-            new UserName("Other User"),
-            new UserEmail("other@example.com"),
-            UserPassword.fromHash(HASH),
-            UserRole.MEMBER,
-            UserStatus.ACTIVE);
+            new UserModel(
+                    new UserId("u-999"),
+                    new UserName("Other User"),
+                    new UserEmail("other@example.com"),
+                    UserPassword.fromHash(HASH),
+                    UserRole.MEMBER,
+                    UserStatus.ACTIVE);
 
     when(getUserByIdPort.getById(any())).thenReturn(Optional.of(existingUser));
     when(getUserByEmailPort.getByEmail(any())).thenReturn(Optional.of(otherUser));
@@ -145,7 +142,7 @@ class UpdateUserServiceTest {
   void shouldAllowKeepingOwnEmail() {
     // Arrange
     final UpdateUserCommand command =
-        new UpdateUserCommand(ID, "John Updated", EMAIL, null, "ADMIN", "ACTIVE");
+            new UpdateUserCommand(ID, "John Updated", EMAIL, null, "ADMIN", "ACTIVE");
 
     when(getUserByIdPort.getById(any())).thenReturn(Optional.of(existingUser));
     when(getUserByEmailPort.getByEmail(any())).thenReturn(Optional.of(existingUser));
@@ -160,11 +157,11 @@ class UpdateUserServiceTest {
 
   @Test
   @DisplayName(
-      "execute() lanza ConstraintViolationException cuando el command tiene campos inválidos")
+          "execute() lanza ConstraintViolationException cuando el command tiene campos inválidos")
   void shouldThrowWhenCommandIsInvalid() {
     // Arrange — id en blanco y email inválido
     final UpdateUserCommand command =
-        new UpdateUserCommand("", "Jo", "no-es-email", null, "MEMBER", "ACTIVE");
+            new UpdateUserCommand("", "Jo", "no-es-email", null, "MEMBER", "ACTIVE");
 
     // Act & Assert
     assertThrows(ConstraintViolationException.class, () -> service.execute(command));
