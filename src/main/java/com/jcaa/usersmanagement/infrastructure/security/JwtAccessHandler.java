@@ -15,6 +15,8 @@ public final class JwtAccessHandler implements Handler {
     public static final String ATTR_ROLE = "authenticatedRole";
     public static final String ATTR_USER_ID = "authenticatedUserId";
 
+    private static final Set<String> PUBLIC_PATHS = Set.of("/swagger-ui.html", "/openapi.json");
+
     private static final String AUTHORIZATION_HEADER = "Authorization";
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String UNAUTHORIZED_MESSAGE = "Autenticacion requerida o token invalido.";
@@ -28,6 +30,9 @@ public final class JwtAccessHandler implements Handler {
 
     @Override
     public void handle(final Context ctx) {
+        if (PUBLIC_PATHS.contains(ctx.path())) {
+            return;
+        }
         final Optional<JwtPrincipal> principal = readPrincipal(ctx);
         principal.ifPresent(
                 p -> {
